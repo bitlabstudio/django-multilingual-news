@@ -150,8 +150,8 @@ class TaggedNewsListView(ListView):
     template_name = 'multilingual_news/newsentry_list.html'
 
     def get_queryset(self):
-        return NewsEntry.objects.language(get_language()).filter(
-            tags__tag__slug=self.kwargs.get('tag'))
+        return NewsEntry.objects.published(
+            kwargs={'tags__tag__slug': self.kwargs.get('tag')})
 
 
 class DetailViewMixin(TranslatableSlugMixin):
@@ -160,7 +160,10 @@ class DetailViewMixin(TranslatableSlugMixin):
     slug_field = 'slug'
 
     def get_queryset(self, **kwargs):
-        return NewsEntry.objects.language(get_language())
+        user = self.request.user
+        if user.is_staff or user.is_superuser:
+            return NewsEntry.objects.language(get_language())
+        return NewsEntry.objects.published()
 
     def get(self, request, *args, **kwargs):
         response = super().get(request, *args, **kwargs)
